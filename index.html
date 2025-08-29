@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <title>🍜 나만의 전국 맛집 지도</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+  <!-- Leaflet CSS -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet/dist/leaflet.css" />
+
+  <style>
+    body { font-family: Arial, sans-serif; margin: 0; padding: 20px; }
+    #map { height: 400px; width: 100%; margin-bottom: 20px; }
+    input, button { margin: 5px; padding: 5px; }
+    h1 { font-size: 20px; }
+    h2 { margin-top: 20px; }
+    .region { margin-top: 10px; }
+    .restaurant { margin-left: 15px; }
+    button { cursor: pointer; }
+  </style>
+</head>
+<body>
+  <h1>🍜 나만의 전국 맛집 지도</h1>
+
+  <!-- 지도 -->
+  <div id="map"></div>
+
+  <!-- 맛집 입력 -->
+  <div>
+    <h2>맛집 추가</h2>
+    <input id="region" placeholder="지역 (예: 서울 강남구)" />
+    <input id="name" placeholder="상호명" />
+    <input id="menu" placeholder="대표메뉴" />
+    <input id="contact" placeholder="연락처" />
+    <button onclick="saveRestaurant()">저장</button>
+  </div>
+
+  <!-- 저장된 맛집 리스트 -->
+  <div>
+    <h2>저장된 맛집</h2>
+    <div id="restaurantList"></div>
+  </div>
+
+  <!-- Leaflet JS -->
+  <script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
+
+  <script>
+    // 지도 초기화
+    var map = L.map('map').setView([36.5, 127.5], 7);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      attribution: '© OpenStreetMap'
+    }).addTo(map);
+
+    // 로컬스토리지에서 불러오기
+    let restaurants = JSON.parse(localStorage.getItem("restaurants")) || {};
+
+    // 맛집 저장
+    function saveRestaurant() {
+      const region = document.getElementById("region").value.trim();
+      const name = document.getElementById("name").value.trim();
+      const menu = document.getElementById("menu").value.trim();
+      const contact = document.getElementById("contact").value.trim();
+
+      if (!region || !name) {
+        alert("지역과 상호명을 입력하세요!");
+        return;
+      }
+
+      if (!restaurants[region]) {
+        restaurants[region] = [];
+      }
+      restaurants[region].push({ name, menu, contact });
+
+      localStorage.setItem("restaurants", JSON.stringify(restaurants));
+      renderList();
+
+      // 입력창 초기화
+      document.getElementById("region").value = "";
+      document.getElementById("name").value = "";
+      document.getElementById("menu").value = "";
+      document.getElementById("contact").value = "";
+    }
+
+    // 맛집 삭제
+    function deleteRestaurant(region, index) {
+      restaurants[region].splice(index, 1);
+      if (restaurants[region].length === 0) {
+        delete restaurants[region];
+      }
+      localStorage.setItem("restaurants", JSON.stringify(restaurants));
+      renderList();
+    }
+
+    // 맛집 리스트 출력
+    function renderList() {
+      const container = document.getElementById("restaurantList");
+      container.innerHTML = "";
+
+      Object.keys(restaurants).forEach(region => {
+        const div = document.createElement("div");
+        div.className = "region";
+        div.innerHTML = `<strong>${region}</strong>`;
+
+        restaurants[region].forEach((r, idx) => {
+          const item = document.createElement("div");
+          item.className = "restaurant";
+          item.innerHTML = `${r.name} (${r.menu}, ${r.contact}) 
+            <button onclick="deleteRestaurant('${region}', ${idx})">삭제</button>`;
+          div.appendChild(item);
+        });
+
+        container.appendChild(div);
+      });
+    }
+
+    // 처음 실행 시 리스트 렌더링
+    renderList();
+  </script>
+</body>
+</html>
